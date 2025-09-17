@@ -1,37 +1,51 @@
 import socket
 import threading
 
-def receive_messages(client_socket):
+# ---  Funções do Cliente ---
+
+# Função para receber mensagens do servidor (executará em uma thread)
+def receber_mensagens(socket_cliente):
     while True:
         try:
-            message = client_socket.recv(1024).decode('utf-8')
-            if message == 'NICK':
-                client_socket.send(nickname.encode('utf-8'))
+            mensagem = socket_cliente.recv(1024).decode('utf-8')
+            # Responde ao "protocolo" de apelido do servidor
+            if mensagem == 'NICK':
+                socket_cliente.send(apelido.encode('utf-8'))
             else:
-                print(message)
+                print(mensagem)
         except:
-            print("Ocorreu um erro! Desconectando.")
-            client_socket.close()
+            # Em caso de erro, encerra a conexão
+            print("Conexão com o servidor perdida.")
+            socket_cliente.close()
             break
 
-def send_messages(client_socket, nickname):
+# Função para capturar input do usuário e enviar ao servidor
+def enviar_mensagens(socket_cliente, apelido):
     while True:
-        message = input('')
-        full_message = f"{nickname}: {message}"
-        client_socket.send(full_message.encode('utf-8'))
+        mensagem = input('')
+        mensagem_completa = f"{apelido}: {mensagem}"
+        socket_cliente.send(mensagem_completa.encode('utf-8'))
 
-nickname = input("Escolha seu apelido: ")
-server_ip = input("Digite o endereço IP do servidor: ")
-PORT = 50000
+# ---  Configuração e Conexão ---
+apelido = input("Escolha seu apelido: ")
+ip_servidor = input("Digite o IP do servidor: ")
+PORTA = 50000
 
-client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+# Instancia o socket do cliente
+cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 try:
-    client.connect((server_ip, PORT))
-except ConnectionRefusedError:
-    print("Não foi possível conectar ao servidor. Verifique o IP e se o servidor está rodando.")
+    # Tenta se conectar ao servidor
+    cliente.connect((ip_servidor, PORTA))
+except:
+    print("Não foi possível conectar ao servidor.")
     exit()
 
-receive_thread = threading.Thread(target=receive_messages, args=(client,))
-receive_thread.start()
+# ---  Inicialização das Threads ---
 
-send_messages(client, nickname)
+# Uma thread para receber mensagens
+thread_receber = threading.Thread(target=receber_mensagens, args=(cliente,))
+thread_receber.start()
+
+# Enquanto a thread principal cuida do envio de mensagens.
+# Isso impede que o programa "trave" esperando por uma ou outra ação.
+enviar_mensagens(cliente, apelido)
